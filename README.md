@@ -20,14 +20,17 @@ Predictive coding says the brain constantly predicts its input and learns from t
                                       prediction p(x_{t+1}) = softmax(W · tanh(A r_t))
 ```
 - `core/` — Rust crate `tunepc`: `rng` (SplitMix64), `model` (`Model::observe` returns surprise and state error).
-- Planned: C-ABI WASM exports, TypeScript web UI (canvas visualisations, Web Audio).
+- `core/src/ffi.rs` — C-ABI exports (`tunepc_new/observe/observe_all/prediction/state/free`); invalid input returns NaN/null instead of unwinding.
+- `web/tunepc.mjs` — dependency-free JS loader wrapping the exports in a `Model` class.
+- Planned: TypeScript web UI (canvas visualisations, Web Audio).
 
 Invariants: predictions always sum to 1; training is deterministic for a seed; no allocation-free guarantees yet.
 
 ## Setup
-Prerequisites: Rust stable (and the `wasm32-unknown-unknown` target from Day 2).
+Prerequisites: Rust stable with the `wasm32-unknown-unknown` target (`rustup target add wasm32-unknown-unknown`) and Node 20+.
 ```
-bash check.sh        # fmt, clippy, tests
+bash check.sh        # fmt, clippy, Rust tests, WASM build + Node parity tests
+cargo build -p tunepc --target wasm32-unknown-unknown --release   # -> target/wasm32-unknown-unknown/release/tunepc.wasm
 cargo test           # unit tests only
 ```
 
@@ -42,7 +45,7 @@ Planned. Day 1 behaviour is visible through the tests, e.g. `cargo test learns_r
 
 ## Roadmap
 - [x] Day 1: core model and tests
-- [ ] WASM build and loader
+- [x] WASM build and loader
 - [ ] Melody input and audio
 - [ ] Visualisations
 - [ ] Product UI and Pages deploy

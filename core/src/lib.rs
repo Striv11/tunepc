@@ -6,6 +6,7 @@
 //! state is relaxed to reduce both prediction errors, then `W` and `A` are
 //! updated with local, error-times-activity rules. No backprop through time.
 
+pub mod ffi;
 pub mod model;
 pub mod rng;
 

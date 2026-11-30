@@ -5,7 +5,7 @@ Seven-day arc. Every milestone has acceptance criteria that can be checked by a 
 | Day | Milestone | Acceptance criteria | Status |
 |-----|-----------|---------------------|--------|
 | 1 | Rust core: deterministic RNG and predictive-coding model (relaxation inference, local learning) | `bash check.sh` passes; surprise falls on a repeated melody (<0.3 nats); context-dependent sequence learned (<0.15); broken pattern gives a surprise spike; same seed gives identical output | [x] |
-| 2 | WASM build with a C-ABI export layer (no wasm-bindgen), JS loader | `cargo build --target wasm32-unknown-unknown --release` works in CI; a Node test loads the .wasm, feeds a melody and gets the same surprises as native Rust | [ ] |
+| 2 | WASM build with a C-ABI export layer (no wasm-bindgen), JS loader | `cargo build --target wasm32-unknown-unknown --release` works in CI; a Node test loads the .wasm, feeds a melody and gets the same surprises as native Rust | [x] |
 | 3 | Melody input and audio: note grid + piano keyboard, Web Audio playback of the sequence and of the model's predicted next note | Vitest tests on note/sequence encoding; Playwright: clicking keys appends notes and updates the sequence strip | [ ] |
 | 4 | Prediction visualisation: per-step probability bars, surprise timeline, latent-state heatmap | Canvas render tests on fixed data; surprise chart shows a spike when a learned pattern is broken (Playwright) | [ ] |
 | 5 | Product UI: landing section, empty state, light/dark design system, keyboard shortcuts, responsive on phone, error/loading states | Playwright at 390px and 1280px; shortcut tests; no console errors | [ ] |
