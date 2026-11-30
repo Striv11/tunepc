@@ -1,0 +1,13 @@
+[package]
+name = "tunepc"
+version = "0.1.0"
+edition = "2021"
+description = "Online predictive-coding sequence learner (no ML dependencies)"
+license = "MIT"
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[profile.release]
+opt-level = 3
+lto = true
