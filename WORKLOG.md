@@ -19,3 +19,9 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Deviation from plan: Vitest/Playwright need npm downloads, which I avoid (no network); encoding is tested with `node --test` instead. **The Playwright click-to-append test is not done** and the UI was not exercised in a browser.
 - Also: the WASM target is not installed in this environment, so check.sh skipped the wasm parity tests; they were not run today.
 - Next: Day 4 visualisations (probability bars, surprise timeline, latent heatmap); add the browser click test when a browser runner is available.
+
+## 2026-12-02 — Day 4
+- Added `web/src/viz.mjs`: `StepLog` (bounded per-step record of pre-observation prediction, surprise, state), `surpriseSpikes`, `heatColor`, and canvas drawers for probability bars, surprise timeline (spike markers) and latent-state heatmap. Wired into the app with three canvases; undo/clear replay rebuilds the log.
+- Tests (`web/test/viz.test.mjs`, 8) use a recording fake 2D context, so rendering is checked on fixed data without a browser.
+- Not done: the Playwright check that a real broken pattern produces a spike, and no browser run of the UI. The wasm target is still missing here, so check.sh skipped the WASM tests again (Node tests for notes/viz ran separately).
+- Next: Day 5 product UI (layout, light/dark, shortcuts, responsive); install the wasm target / browser runner when possible to close the pending tests.

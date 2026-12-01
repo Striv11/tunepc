@@ -13,6 +13,7 @@
   #strip { min-height: 2.5rem; padding: .5rem; border: 1px dashed #888; margin: 1rem 0; }
   #strip:empty::before { content: "Click keys to build a melody — the model will guess what comes next."; color: #777; }
   .note { display: inline-block; margin: .1rem; padding: .1rem .4rem; border-radius: .3rem; background: #def; }
+  canvas { width: 100%; max-width: 600px; border: 1px solid #ccc; display: block; }
   #status { color: #a00; min-height: 1.2rem; }
 </style>
 </head>
@@ -27,6 +28,12 @@
   <button id="clear">Clear</button>
 </p>
 <p id="info"></p>
+<h2>Next-note probabilities</h2>
+<canvas id="bars" width="600" height="120" aria-label="Predicted probability of each next note"></canvas>
+<h2>Surprise per note <small>(red = pattern broken)</small></h2>
+<canvas id="timeline" width="600" height="120" aria-label="Surprise timeline in nats"></canvas>
+<h2>Latent state</h2>
+<canvas id="heat" width="600" height="120" aria-label="Hidden state heatmap over time"></canvas>
 <p id="status" role="status"></p>
 <script type="module" src="src/app.mjs"></script>
 </body>

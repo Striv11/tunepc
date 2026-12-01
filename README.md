@@ -47,7 +47,7 @@ Planned. Day 1 behaviour is visible through the tests, e.g. `cargo test learns_r
 - [x] Day 1: core model and tests
 - [x] WASM build and loader
 - [ ] Melody input and audio (UI built; browser test pending)
-- [ ] Visualisations
+- [~] Visualisations (charts built and unit-tested; browser test pending)
 - [ ] Product UI and Pages deploy
 - [ ] Benchmarks and presets
 

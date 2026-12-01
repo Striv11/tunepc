@@ -1,10 +1,12 @@
 import { VOCAB, Sequence, symbolToName, isBlackKey, topK } from './notes.mjs';
 import { playNote, playSequence } from './audio.mjs';
+import { StepLog, drawProbabilityBars, drawSurpriseTimeline, drawStateHeatmap } from './viz.mjs';
 import { loadTunepc } from '../tunepc.mjs';
 
 const $ = (id) => document.getElementById(id);
 const seq = new Sequence();
 let model = null;
+const log = new StepLog();
 let ctx = null;
 const audio = () => (ctx ??= new AudioContext());
 
@@ -18,13 +20,28 @@ function render() {
   } else {
     $('info').textContent = '';
   }
+  drawCharts(predicted);
   document.querySelectorAll('.key').forEach((k) => k.classList.toggle('predicted', Number(k.dataset.s) === predicted));
+}
+
+function drawCharts(predicted) {
+  const area = (id) => { const c = $(id); return [c.getContext('2d'), { x: 0, y: 0, w: c.width, h: c.height }]; };
+  const [bc, br] = area('bars');
+  drawProbabilityBars(bc, model && seq.length ? model.prediction() : new Float32Array(VOCAB), br, { highlight: predicted ?? -1 });
+  const [tc, tr] = area('timeline');
+  drawSurpriseTimeline(tc, log.surprises, tr);
+  const [hc, hr] = area('heat');
+  drawStateHeatmap(hc, log.steps.map((st) => st.state), hr);
 }
 
 function press(s) {
   try {
     seq.append(s);
-    if (model) { model.observe(s); }
+    if (model) {
+      const prediction = log.steps.length ? model.prediction() : new Float32Array(VOCAB).fill(1 / VOCAB);
+      const surprise = model.observe(s);
+      log.record({ symbol: s, prediction, surprise, state: model.state() });
+    }
     playNote(audio(), s);
     $('status').textContent = '';
   } catch (e) { $('status').textContent = e.message; }
@@ -46,7 +63,11 @@ async function rebuild() {
   // The model learns online and cannot unlearn, so undo/clear replay into a fresh one.
   if (!model?.constructor) return render();
   model = new model.constructor({ vocab: VOCAB });
-  if (seq.length) model.observeAll(seq.toArray());
+  log.clear();
+  for (const s of seq.toArray()) {
+    const prediction = log.steps.length ? model.prediction() : new Float32Array(VOCAB).fill(1 / VOCAB);
+    log.record({ symbol: s, prediction, surprise: model.observe(s), state: model.state() });
+  }
   render();
 }
 
