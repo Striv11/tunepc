@@ -13,3 +13,9 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Added `web/tunepc.mjs` loader and Node tests (`web/test/wasm.test.mjs`) comparing WASM surprises with native output from `core/examples/dump.rs`; `check.sh` now builds the wasm and runs them (CI already installs the target).
 - Learned: WASM and native are not bit-identical (about 1 ulp from libm `exp`/`tanh`), so parity is asserted at 1e-4. Also `[profile.release]` in a member crate was silently ignored; moved to the workspace root. `node --test <dir>` fails on Node 22, so the test files are passed by glob.
 - Next: Day 3 — melody input, piano keyboard, Web Audio playback.
+
+## 2026-12-01 — Day 3
+- Added dependency-free `web/src/notes.mjs` (symbol↔name/MIDI/frequency, sequence parsing, top-k, bounded `Sequence` with undo) and `web/src/audio.mjs` (Web Audio scheduling with an injected context), with node:test tests including a fake AudioContext. Added `web/index.html` + `app.mjs`: piano keyboard, melody strip, play melody, play predicted next note (highlighted key), undo/clear (replays into a fresh model since learning is online).
+- Deviation from plan: Vitest/Playwright need npm downloads, which I avoid (no network); encoding is tested with `node --test` instead. **The Playwright click-to-append test is not done** and the UI was not exercised in a browser.
+- Also: the WASM target is not installed in this environment, so check.sh skipped the wasm parity tests; they were not run today.
+- Next: Day 4 visualisations (probability bars, surprise timeline, latent heatmap); add the browser click test when a browser runner is available.

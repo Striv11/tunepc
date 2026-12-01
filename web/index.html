@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tunepc — a melody learner</title>
+<style>
+  body { font: 16px system-ui, sans-serif; max-width: 52rem; margin: 1rem auto; padding: 0 1rem; }
+  #keys { position: relative; display: flex; height: 9rem; user-select: none; }
+  .key { flex: 1; border: 1px solid #333; background: #fff; color: #333; font-size: .6rem; padding: 0; cursor: pointer; }
+  .key.black { background: #222; color: #eee; }
+  .key.predicted { outline: 3px solid #e67e00; outline-offset: -3px; }
+  #strip { min-height: 2.5rem; padding: .5rem; border: 1px dashed #888; margin: 1rem 0; }
+  #strip:empty::before { content: "Click keys to build a melody — the model will guess what comes next."; color: #777; }
+  .note { display: inline-block; margin: .1rem; padding: .1rem .4rem; border-radius: .3rem; background: #def; }
+  #status { color: #a00; min-height: 1.2rem; }
+</style>
+</head>
+<body>
+<h1>tunepc</h1>
+<div id="keys" role="group" aria-label="Piano keyboard"></div>
+<div id="strip" aria-live="polite" aria-label="Melody"></div>
+<p>
+  <button id="play">Play melody</button>
+  <button id="predict">Play predicted next</button>
+  <button id="undo">Undo</button>
+  <button id="clear">Clear</button>
+</p>
+<p id="info"></p>
+<p id="status" role="status"></p>
+<script type="module" src="src/app.mjs"></script>
+</body>
+</html>
