@@ -1,6 +1,7 @@
 import { VOCAB, Sequence, symbolToName, isBlackKey, topK } from './notes.mjs';
 import { playNote, playSequence } from './audio.mjs';
 import { StepLog, drawProbabilityBars, drawSurpriseTimeline, drawStateHeatmap } from './viz.mjs';
+import { keyToAction, isTypingTarget, SHORTCUTS } from './shortcuts.mjs';
 import { loadTunepc } from '../tunepc.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -43,8 +44,8 @@ function press(s) {
       log.record({ symbol: s, prediction, surprise, state: model.state() });
     }
     playNote(audio(), s);
-    $('status').textContent = '';
-  } catch (e) { $('status').textContent = e.message; }
+    setStatus('');
+  } catch (e) { setStatus(e.message); }
   render();
 }
 
@@ -71,10 +72,50 @@ async function rebuild() {
   render();
 }
 
+function setStatus(text, loading = false) {
+  $('status').textContent = text;
+  $('status').classList.toggle('loading', loading);
+}
+
+// Theme: follow the OS unless the user picks one (persisted).
+const root = document.documentElement;
+try { const t = localStorage.getItem('tunepc-theme'); if (t) root.dataset.theme = t; } catch { /* storage blocked */ }
+$('theme').onclick = () => {
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme = dark ? 'light' : 'dark';
+  try { localStorage.setItem('tunepc-theme', root.dataset.theme); } catch { /* ignore */ }
+};
+
+// Shortcuts help.
+$('helpList').replaceChildren(...SHORTCUTS.map(([k, d]) => Object.assign(document.createElement('li'), { innerHTML: "<kbd></kbd> " })));
+[...$('helpList').children].forEach((li, i) => { li.querySelector('kbd').textContent = SHORTCUTS[i][0]; li.append(SHORTCUTS[i][1]); });
+const toggleHelp = () => {
+  const h = $('help');
+  h.hidden = !h.hidden;
+  $('helpBtn').setAttribute('aria-expanded', String(!h.hidden));
+};
+$('helpBtn').onclick = toggleHelp;
+
+document.addEventListener('keydown', (e) => {
+  if (isTypingTarget(e.target)) return;
+  const a = keyToAction(e);
+  if (!a) return;
+  // A focused button already handles Space/Enter itself.
+  if (e.target?.tagName === 'BUTTON' && (a.type === 'play' || a.type === 'predict')) return;
+  e.preventDefault();
+  if (a.type === 'note') press(a.symbol);
+  else if (a.type === 'play') $('play').click();
+  else if (a.type === 'predict') $('predict').click();
+  else if (a.type === 'undo') $('undo').click();
+  else if (a.type === 'clear') $('clear').click();
+  else if (a.type === 'help') toggleHelp();
+});
+
 try {
   const { Model } = await loadTunepc(fetch('../target/wasm32-unknown-unknown/release/tunepc.wasm').then((r) => r.arrayBuffer()));
   model = new Model({ vocab: VOCAB });
 } catch (e) {
-  $('status').textContent = 'Model unavailable (build the wasm first); keyboard and playback still work.';
+  setStatus('Model unavailable (build the wasm first); keyboard and playback still work.');
 }
+if (model) setStatus('');
 render();

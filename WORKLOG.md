@@ -25,3 +25,9 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Tests (`web/test/viz.test.mjs`, 8) use a recording fake 2D context, so rendering is checked on fixed data without a browser.
 - Not done: the Playwright check that a real broken pattern produces a spike, and no browser run of the UI. The wasm target is still missing here, so check.sh skipped the WASM tests again (Node tests for notes/viz ran separately).
 - Next: Day 5 product UI (layout, light/dark, shortcuts, responsive); install the wasm target / browser runner when possible to close the pending tests.
+
+## 2026-12-03 — Day 5
+- Fixed check.sh: the pure-JS tests (notes, viz, shortcuts) were silently skipped whenever the wasm target was missing, which hid them from the gate on the last two days. They now always run when node exists; only the WASM build and parity test are conditional.
+- Product UI: landing blurb, empty/loading/error status, light/dark theme (follows OS, manual toggle persisted), shortcuts help panel, touch-sized buttons, responsive layout at <=480px. New pure `web/src/shortcuts.mjs` with 5 tests.
+- Not done / unverified: nothing was run in a browser (no Playwright, no network), so the CSS/layout, theme toggle and key handling in `app.mjs` are untested beyond a syntax check. The wasm target is still not installed here, so the WASM parity test did not run today either.
+- Next: Day 6 presets (scales, folk tunes, text mode), save/load to localStorage, benchmark with perf budget; browser tests as soon as a runner is available.

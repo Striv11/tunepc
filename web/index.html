@@ -5,23 +5,44 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>tunepc — a melody learner</title>
 <style>
-  body { font: 16px system-ui, sans-serif; max-width: 52rem; margin: 1rem auto; padding: 0 1rem; }
-  #keys { position: relative; display: flex; height: 9rem; user-select: none; }
-  .key { flex: 1; border: 1px solid #333; background: #fff; color: #333; font-size: .6rem; padding: 0; cursor: pointer; }
+  :root { color-scheme: light dark; --bg:#fafafa; --fg:#1d1d1f; --muted:#666; --card:#fff; --line:#c8c8c8; --accent:#c65f00; --note:#dde9ff; --err:#b00020; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16171a; --fg:#ececf0; --muted:#9a9aa5; --card:#202226; --line:#3a3c42; --accent:#ffa040; --note:#2b3a55; --err:#ff6b81; } }
+  :root[data-theme=light] { --bg:#fafafa; --fg:#1d1d1f; --muted:#666; --card:#fff; --line:#c8c8c8; --accent:#c65f00; --note:#dde9ff; --err:#b00020; }
+  :root[data-theme=dark] { --bg:#16171a; --fg:#ececf0; --muted:#9a9aa5; --card:#202226; --line:#3a3c42; --accent:#ffa040; --note:#2b3a55; --err:#ff6b81; }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.5 system-ui, sans-serif; background: var(--bg); color: var(--fg); max-width: 52rem; margin: 0 auto; padding: 1rem; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+  h1 { margin: 0; } h2 { font-size: 1.05rem; margin: 1.2rem 0 .3rem; }
+  .lede { color: var(--muted); margin: .3rem 0 1rem; }
+  button { font: inherit; padding: .5rem .8rem; min-height: 2.75rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--card); color: var(--fg); cursor: pointer; }
+  button:focus-visible, .key:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  #keys { display: flex; height: 9rem; user-select: none; overflow-x: auto; }
+  .key { flex: 1 0 1.9rem; min-height: 0; border-radius: 0; border: 1px solid var(--line); background: #fff; color: #333; font-size: .6rem; padding: 0; }
   .key.black { background: #222; color: #eee; }
-  .key.predicted { outline: 3px solid #e67e00; outline-offset: -3px; }
-  #strip { min-height: 2.5rem; padding: .5rem; border: 1px dashed #888; margin: 1rem 0; }
-  #strip:empty::before { content: "Click keys to build a melody — the model will guess what comes next."; color: #777; }
-  .note { display: inline-block; margin: .1rem; padding: .1rem .4rem; border-radius: .3rem; background: #def; }
-  canvas { width: 100%; max-width: 600px; border: 1px solid #ccc; display: block; }
-  #status { color: #a00; min-height: 1.2rem; }
+  .key.predicted { outline: 3px solid var(--accent); outline-offset: -3px; }
+  #strip { min-height: 2.75rem; padding: .5rem; border: 1px dashed var(--line); border-radius: .4rem; margin: 1rem 0; }
+  #strip:empty::before { content: "Empty. Click keys (or press a, s, d, f \2026) to build a melody. The model will guess what comes next."; color: var(--muted); }
+  .note { display: inline-block; margin: .1rem; padding: .1rem .4rem; border-radius: .3rem; background: var(--note); }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+  canvas { width: 100%; max-width: 600px; background: var(--card); border: 1px solid var(--line); display: block; }
+  #status { color: var(--err); min-height: 1.5rem; }
+  #status.loading { color: var(--muted); }
+  #help { border: 1px solid var(--line); border-radius: .4rem; padding: .5rem 1rem; background: var(--card); }
+  #help[hidden] { display: none; } kbd { border: 1px solid var(--line); border-radius: .25rem; padding: 0 .3rem; font-size: .85em; }
+  @media (max-width: 480px) { body { padding: .6rem; } #keys { height: 7rem; } .actions button { flex: 1 1 40%; } }
 </style>
 </head>
 <body>
-<h1>tunepc</h1>
+<header>
+  <h1>tunepc</h1>
+  <span class="actions"><button id="helpBtn" aria-controls="help" aria-expanded="false">Shortcuts</button><button id="theme" aria-label="Toggle light/dark theme">Theme</button></span>
+</header>
+<p class="lede">A tiny predictive-coding model, written from scratch in Rust and run in your browser as WASM. Play a short melody and repeat it: the model learns online, guesses the next note, and its surprise falls. Break the pattern and surprise spikes.</p>
+<div id="help" hidden><ul id="helpList"></ul></div>
 <div id="keys" role="group" aria-label="Piano keyboard"></div>
 <div id="strip" aria-live="polite" aria-label="Melody"></div>
-<p>
+<p class="actions">
   <button id="play">Play melody</button>
   <button id="predict">Play predicted next</button>
   <button id="undo">Undo</button>
@@ -34,7 +55,7 @@
 <canvas id="timeline" width="600" height="120" aria-label="Surprise timeline in nats"></canvas>
 <h2>Latent state</h2>
 <canvas id="heat" width="600" height="120" aria-label="Hidden state heatmap over time"></canvas>
-<p id="status" role="status"></p>
+<p id="status" class="loading" role="status">Loading model…</p>
 <script type="module" src="src/app.mjs"></script>
 </body>
 </html>

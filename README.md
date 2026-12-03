@@ -22,7 +22,7 @@ Predictive coding says the brain constantly predicts its input and learns from t
 - `core/` — Rust crate `tunepc`: `rng` (SplitMix64), `model` (`Model::observe` returns surprise and state error).
 - `core/src/ffi.rs` — C-ABI exports (`tunepc_new/observe/observe_all/prediction/state/free`); invalid input returns NaN/null instead of unwinding.
 - `web/tunepc.mjs` — dependency-free JS loader wrapping the exports in a `Model` class.
-- `web/src/notes.mjs` (note/sequence encoding), `web/src/audio.mjs` (Web Audio playback), `web/index.html` + `web/src/app.mjs` (piano keyboard, melody strip, predicted next note). Serve the repo root with any static server and open `/web/`.
+- `web/src/notes.mjs` (note/sequence encoding), `web/src/audio.mjs` (Web Audio playback), `web/index.html` + `web/src/app.mjs` (piano keyboard, melody strip, predicted next note). `web/src/shortcuts.mjs` holds the keyboard map (`a w s e d f …` play notes, Space plays, Enter plays the prediction, Backspace undoes, Esc clears, `?` help). Serve the repo root with any static server and open `/web/`.
 
 Invariants: predictions always sum to 1; training is deterministic for a seed; no allocation-free guarantees yet.
 
@@ -48,7 +48,7 @@ Planned. Day 1 behaviour is visible through the tests, e.g. `cargo test learns_r
 - [x] WASM build and loader
 - [ ] Melody input and audio (UI built; browser test pending)
 - [~] Visualisations (charts built and unit-tested; browser test pending)
-- [ ] Product UI and Pages deploy
+- [~] Product UI (theme, shortcuts, responsive CSS written; not yet browser-tested) and Pages deploy
 - [ ] Benchmarks and presets
 
 ## License
