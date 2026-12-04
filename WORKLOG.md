@@ -31,3 +31,9 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Product UI: landing blurb, empty/loading/error status, light/dark theme (follows OS, manual toggle persisted), shortcuts help panel, touch-sized buttons, responsive layout at <=480px. New pure `web/src/shortcuts.mjs` with 5 tests.
 - Not done / unverified: nothing was run in a browser (no Playwright, no network), so the CSS/layout, theme toggle and key handling in `app.mjs` are untested beyond a syntax check. The wasm target is still not installed here, so the WASM parity test did not run today either.
 - Next: Day 6 presets (scales, folk tunes, text mode), save/load to localStorage, benchmark with perf budget; browser tests as soon as a runner is available.
+
+## 2026-12-04 — Day 6
+- Core: `Model::to_bytes/from_bytes` (versioned format, rejects truncated/NaN/oversized input) with roundtrip-continues-identically and bad-data tests; FFI `tunepc_save_size/save/load` with an ABI test; JS `Model.save()` / `Model.load()`.
+- Added `web/src/presets.mjs` (6 preset melodies, base64 and localStorage snapshot helpers that discard corrupt data) with 4 tests, and `core/examples/bench.rs` (native ~238k obs/s, so the 20k/s budget has wide margin).
+- Not run: the new WASM tests (save/load roundtrip, 20k obs/s budget) because the wasm32 target is still not installed here; CI should run them. Preset picker, save/load buttons and text mode are NOT wired into the UI yet, and nothing was browser-tested.
+- Next: wire presets + save/load into app.mjs, text mode (byte vocab), then Day 7 deploy; close the browser-test debt.

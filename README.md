@@ -21,6 +21,8 @@ Predictive coding says the brain constantly predicts its input and learns from t
 ```
 - `core/` — Rust crate `tunepc`: `rng` (SplitMix64), `model` (`Model::observe` returns surprise and state error).
 - `core/src/ffi.rs` — C-ABI exports (`tunepc_new/observe/observe_all/prediction/state/free`); invalid input returns NaN/null instead of unwinding.
+- Persistence: `Model::to_bytes/from_bytes` (versioned `TPC1` format, validated on load) exposed as `tunepc_save_size/save/load`; JS `model.save()` / `Model.load(bytes)`. `web/src/presets.mjs` has preset melodies and localStorage snapshot helpers.
+- Benchmark: `cargo run --release -p tunepc --example bench` (native ~240k obs/s at hidden=24); the WASM test enforces >= 20k obs/s.
 - `web/tunepc.mjs` — dependency-free JS loader wrapping the exports in a `Model` class.
 - `web/src/notes.mjs` (note/sequence encoding), `web/src/audio.mjs` (Web Audio playback), `web/index.html` + `web/src/app.mjs` (piano keyboard, melody strip, predicted next note). `web/src/shortcuts.mjs` holds the keyboard map (`a w s e d f …` play notes, Space plays, Enter plays the prediction, Backspace undoes, Esc clears, `?` help). Serve the repo root with any static server and open `/web/`.
 
@@ -49,7 +51,7 @@ Planned. Day 1 behaviour is visible through the tests, e.g. `cargo test learns_r
 - [ ] Melody input and audio (UI built; browser test pending)
 - [~] Visualisations (charts built and unit-tested; browser test pending)
 - [~] Product UI (theme, shortcuts, responsive CSS written; not yet browser-tested) and Pages deploy
-- [ ] Benchmarks and presets
+- [~] Presets, save/load and benchmark (core + helpers + tests done; UI wiring, text mode pending)
 
 ## License
 MIT. See [LICENSE](LICENSE).
