@@ -36,6 +36,8 @@ pub struct Step {
     pub state_error: f32,
 }
 
+const MAGIC: &[u8; 4] = b"TPC1";
+
 pub struct Model {
     cfg: Config,
     /// Output weights, vocab x hidden.
@@ -132,6 +134,68 @@ impl Model {
         let mut p = vec![0.0; self.cfg.vocab];
         self.output(&r_hat, &mut p);
         self.pred = p;
+    }
+
+    /// Serialise config, weights and latent state (little-endian, versioned).
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let c = &self.cfg;
+        let mut out = Vec::with_capacity(44 + 4 * (self.w.len() + self.a.len() + self.r.len()));
+        out.extend_from_slice(MAGIC);
+        out.extend_from_slice(&(c.vocab as u32).to_le_bytes());
+        out.extend_from_slice(&(c.hidden as u32).to_le_bytes());
+        out.extend_from_slice(&(c.infer_steps as u32).to_le_bytes());
+        out.extend_from_slice(&c.infer_rate.to_le_bytes());
+        out.extend_from_slice(&c.prior_weight.to_le_bytes());
+        out.extend_from_slice(&c.learn_rate.to_le_bytes());
+        out.extend_from_slice(&c.seed.to_le_bytes());
+        for x in self.w.iter().chain(&self.a).chain(&self.r) {
+            out.extend_from_slice(&x.to_le_bytes());
+        }
+        out
+    }
+
+    /// Restore a model saved with [`Model::to_bytes`]. Returns `None` for
+    /// malformed, truncated, oversized or non-finite data.
+    pub fn from_bytes(b: &[u8]) -> Option<Model> {
+        if b.len() < 40 || &b[..4] != MAGIC {
+            return None;
+        }
+        let u32_at = |o: usize| u32::from_le_bytes(b[o..o + 4].try_into().unwrap());
+        let f32_at = |o: usize| f32::from_le_bytes(b[o..o + 4].try_into().unwrap());
+        let (vocab, hidden) = (u32_at(4) as usize, u32_at(8) as usize);
+        if !(2..=4096).contains(&vocab) || !(1..=4096).contains(&hidden) {
+            return None;
+        }
+        let cfg = Config {
+            vocab,
+            hidden,
+            infer_steps: u32_at(12) as usize,
+            infer_rate: f32_at(16),
+            prior_weight: f32_at(20),
+            learn_rate: f32_at(24),
+            seed: u64::from_le_bytes(b[28..36].try_into().unwrap()),
+        };
+        let (nw, na) = (vocab * hidden, hidden * hidden);
+        if cfg.infer_steps > 1000 || b.len() != 36 + 4 * (nw + na + hidden) {
+            return None;
+        }
+        let floats: Vec<f32> = (0..nw + na + hidden).map(|i| f32_at(36 + 4 * i)).collect();
+        if floats.iter().any(|x| !x.is_finite())
+            || ![cfg.infer_rate, cfg.prior_weight, cfg.learn_rate]
+                .iter()
+                .all(|x| x.is_finite())
+        {
+            return None;
+        }
+        let mut m = Model {
+            w: floats[..nw].to_vec(),
+            a: floats[nw..nw + na].to_vec(),
+            r: floats[nw + na..].to_vec(),
+            pred: vec![0.0; vocab],
+            cfg,
+        };
+        m.refresh_prediction();
+        Some(m)
     }
 
     /// Observe a symbol: score it, relax the state, learn, and predict the next one.
@@ -262,6 +326,35 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         assert_eq!(run(), run());
+    }
+
+    #[test]
+    fn save_load_roundtrip_continues_identically() {
+        let mut a = Model::new(Config::new(5));
+        mean_surprise(&mut a, &[0, 1, 2, 3, 4], 20);
+        let mut b = Model::from_bytes(&a.to_bytes()).unwrap();
+        assert_eq!(a.prediction(), b.prediction());
+        assert_eq!(a.state(), b.state());
+        for s in [1, 4, 2, 2, 0] {
+            assert_eq!(a.observe(s).surprise, b.observe(s).surprise);
+        }
+    }
+
+    #[test]
+    fn load_rejects_bad_data() {
+        let good = Model::new(Config::new(4)).to_bytes();
+        assert!(Model::from_bytes(&[]).is_none());
+        assert!(Model::from_bytes(&good[..good.len() - 1]).is_none());
+        let mut bad_magic = good.clone();
+        bad_magic[0] = b'X';
+        assert!(Model::from_bytes(&bad_magic).is_none());
+        let mut nan = good.clone();
+        let n = nan.len();
+        nan[n - 4..].copy_from_slice(&f32::NAN.to_le_bytes());
+        assert!(Model::from_bytes(&nan).is_none());
+        let mut huge = good;
+        huge[4..8].copy_from_slice(&u32::MAX.to_le_bytes());
+        assert!(Model::from_bytes(&huge).is_none());
     }
 
     #[test]

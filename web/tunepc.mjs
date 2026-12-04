@@ -11,6 +11,35 @@ export async function loadTunepc(source) {
       this.vocab = vocab;
       this.hidden = hidden;
     }
+    /** Serialise weights + state to a Uint8Array (store it, e.g. base64 in localStorage). */
+    save() {
+      const n = x.tunepc_save_size(this.h);
+      const p = x.tunepc_alloc(n);
+      try {
+        if (x.tunepc_save(this.h, p, n) !== n) throw new Error('tunepc: save failed');
+        return Uint8Array.from(new Uint8Array(x.memory.buffer, p, n));
+      } finally {
+        x.tunepc_dealloc(p, n);
+      }
+    }
+    /** Restore a model from bytes produced by save(); throws on invalid data. */
+    static load(bytes) {
+      const n = bytes.length;
+      const p = x.tunepc_alloc(n);
+      let h;
+      try {
+        new Uint8Array(x.memory.buffer, p, n).set(bytes);
+        h = x.tunepc_load(p, n);
+      } finally {
+        x.tunepc_dealloc(p, n);
+      }
+      if (!h) throw new Error('tunepc: invalid saved model');
+      const m = Object.create(Model.prototype);
+      m.h = h;
+      m.vocab = x.tunepc_vocab(h);
+      m.hidden = x.tunepc_hidden(h);
+      return m;
+    }
     observe(symbol) {
       const s = x.tunepc_observe(this.h, symbol);
       if (Number.isNaN(s)) throw new RangeError(`tunepc: symbol ${symbol} out of range`);

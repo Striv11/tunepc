@@ -44,3 +44,28 @@ test('errors surface as JS exceptions', async () => {
   assert.throws(() => m.observeAll([1, 9]), RangeError);
   m.free();
 });
+
+test('save/load roundtrip continues identically and rejects garbage', async () => {
+  const { Model } = await loadTunepc(wasm);
+  const a = new Model(opts);
+  a.observeAll(SEQ);
+  const b = Model.load(a.save());
+  assert.deepEqual(Array.from(b.prediction()), Array.from(a.prediction()));
+  for (const s of [3, 1, 4]) assert.equal(a.observe(s), b.observe(s));
+  assert.throws(() => Model.load(new Uint8Array([1, 2, 3])), /invalid saved model/);
+  a.free();
+  b.free();
+});
+
+test('perf budget: >= 20k observations/s at hidden=24', async () => {
+  const { Model } = await loadTunepc(wasm);
+  const m = new Model(opts);
+  const seq = Array.from({ length: 20000 }, (_, i) => (i * 7 + (i >> 3)) % 6);
+  m.observeAll(seq.slice(0, 1000)); // warm-up
+  const t0 = performance.now();
+  m.observeAll(seq);
+  const rate = seq.length / ((performance.now() - t0) / 1000);
+  console.log(`wasm throughput: ${Math.round(rate)} obs/s`);
+  assert.ok(rate >= 20000, `only ${Math.round(rate)} obs/s`);
+  m.free();
+});

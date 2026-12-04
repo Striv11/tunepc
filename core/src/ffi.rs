@@ -118,6 +118,46 @@ pub unsafe extern "C" fn tunepc_hidden(m: *const Model) -> u32 {
     m.as_ref().map_or(0, |x| x.state().len() as u32)
 }
 
+/// Size in bytes of the serialised model, or 0 for a null handle.
+///
+/// # Safety
+/// `m` must be null or a live handle.
+#[no_mangle]
+pub unsafe extern "C" fn tunepc_save_size(m: *const Model) -> u32 {
+    m.as_ref().map_or(0, |x| x.to_bytes().len() as u32)
+}
+
+/// Serialise into `out` (capacity `len`). Returns bytes written, or 0 if the
+/// handle is null or the buffer is too small.
+///
+/// # Safety
+/// `out` must point to `len` writable bytes.
+#[no_mangle]
+pub unsafe extern "C" fn tunepc_save(m: *const Model, out: *mut u8, len: u32) -> u32 {
+    let Some(model) = m.as_ref() else { return 0 };
+    let bytes = model.to_bytes();
+    if out.is_null() || bytes.len() > len as usize {
+        return 0;
+    }
+    std::ptr::copy_nonoverlapping(bytes.as_ptr(), out, bytes.len());
+    bytes.len() as u32
+}
+
+/// Restore a model from `len` bytes. Returns null if the data is invalid.
+///
+/// # Safety
+/// `data` must point to `len` readable bytes.
+#[no_mangle]
+pub unsafe extern "C" fn tunepc_load(data: *const u8, len: u32) -> *mut Model {
+    if data.is_null() {
+        return std::ptr::null_mut();
+    }
+    match Model::from_bytes(std::slice::from_raw_parts(data, len as usize)) {
+        Some(m) => Box::into_raw(Box::new(m)),
+        None => std::ptr::null_mut(),
+    }
+}
+
 /// Allocate `len` bytes in module memory for the host to write into.
 #[no_mangle]
 pub extern "C" fn tunepc_alloc(len: u32) -> *mut u8 {
@@ -177,6 +217,27 @@ mod tests {
             let mut out = [0f32; 4];
             assert_eq!(tunepc_observe_all(m, syms.as_ptr(), out.as_mut_ptr(), 4), 2);
             tunepc_free(m);
+        }
+    }
+
+    #[test]
+    fn save_and_load_through_the_abi() {
+        let m = tunepc_new(5, 8, 3, 0.1);
+        unsafe {
+            for s in [0u32, 1, 2, 3] {
+                tunepc_observe(m, s);
+            }
+            let n = tunepc_save_size(m);
+            let mut buf = vec![0u8; n as usize];
+            assert_eq!(tunepc_save(m, buf.as_mut_ptr(), n - 1), 0);
+            assert_eq!(tunepc_save(m, buf.as_mut_ptr(), n), n);
+            let m2 = tunepc_load(buf.as_ptr(), n);
+            assert!(!m2.is_null());
+            assert_eq!(tunepc_observe(m, 4), tunepc_observe(m2, 4));
+            assert!(tunepc_load(buf.as_ptr(), n - 1).is_null());
+            assert!(tunepc_load(std::ptr::null(), 0).is_null());
+            tunepc_free(m);
+            tunepc_free(m2);
         }
     }
 
