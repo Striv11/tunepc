@@ -51,7 +51,7 @@ Planned. Day 1 behaviour is visible through the tests, e.g. `cargo test learns_r
 - [ ] Melody input and audio (UI built; browser test pending)
 - [~] Visualisations (charts built and unit-tested; browser test pending)
 - [~] Product UI (theme, shortcuts, responsive CSS written; not yet browser-tested) and Pages deploy
-- [~] Presets, save/load and benchmark (core + helpers + tests done; UI wiring, text mode pending)
+- [~] Presets, save/load and benchmark (core + helpers + tests done; preset picker and save/load buttons wired but not browser-tested; text mode pending)
 
 ## License
 MIT. See [LICENSE](LICENSE).

@@ -2,6 +2,7 @@ import { VOCAB, Sequence, symbolToName, isBlackKey, topK } from './notes.mjs';
 import { playNote, playSequence } from './audio.mjs';
 import { StepLog, drawProbabilityBars, drawSurpriseTimeline, drawStateHeatmap } from './viz.mjs';
 import { keyToAction, isTypingTarget, SHORTCUTS } from './shortcuts.mjs';
+import { PRESETS, presetSymbols, saveSnapshot, loadSnapshot } from './presets.mjs';
 import { loadTunepc } from '../tunepc.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -71,6 +72,39 @@ async function rebuild() {
   }
   render();
 }
+
+// Presets: replace the melody and replay it into a fresh model.
+for (const p of PRESETS) $('preset').append(Object.assign(document.createElement('option'), { value: p.id, textContent: p.name }));
+$('preset').onchange = async () => {
+  const id = $('preset').value;
+  if (!id) return;
+  try {
+    seq.clear();
+    for (const s of presetSymbols(id)) seq.append(s);
+    await rebuild();
+    setStatus(`Loaded preset: ${PRESETS.find((p) => p.id === id).name}`);
+  } catch (e) { setStatus(e.message); }
+};
+
+// Persistence: snapshot of the learned weights plus the melody.
+$('save').onclick = () => {
+  if (!model) return setStatus('No model to save.');
+  try { saveSnapshot(localStorage, model, seq.toArray()); setStatus('Model saved in this browser.'); }
+  catch (e) { setStatus(`Could not save: ${e.message}`); }
+};
+$('load').onclick = () => {
+  if (!model) return setStatus('No model available.');
+  try {
+    const snap = loadSnapshot(localStorage, model.constructor);
+    if (!snap) return setStatus('No valid saved model found.');
+    model = snap.model;
+    seq.clear();
+    for (const s of snap.symbols) seq.append(s);
+    log.clear(); // per-step history is not stored; the chart restarts from here
+    setStatus('Saved model restored.');
+    render();
+  } catch (e) { setStatus(`Could not load: ${e.message}`); }
+};
 
 function setStatus(text, loading = false) {
   $('status').textContent = text;

@@ -37,3 +37,8 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Added `web/src/presets.mjs` (6 preset melodies, base64 and localStorage snapshot helpers that discard corrupt data) with 4 tests, and `core/examples/bench.rs` (native ~238k obs/s, so the 20k/s budget has wide margin).
 - Not run: the new WASM tests (save/load roundtrip, 20k obs/s budget) because the wasm32 target is still not installed here; CI should run them. Preset picker, save/load buttons and text mode are NOT wired into the UI yet, and nothing was browser-tested.
 - Next: wire presets + save/load into app.mjs, text mode (byte vocab), then Day 7 deploy; close the browser-test debt.
+
+## 2026-12-05 — Day 7 prep
+- Wired the preset picker and Save/Load buttons into the UI (`index.html`, `app.mjs`): choosing a preset replaces the melody and replays it into a fresh model; Save/Load use `saveSnapshot`/`loadSnapshot` on localStorage, with errors and corrupt data surfaced in the status line. After a load the per-step chart history restarts (it isn't stored).
+- Not verified: only a syntax check of `app.mjs`; no browser or wasm target here, so the wiring is untested end to end. Text mode is still not done.
+- Next: text mode (byte vocab), Pages deploy workflow + README live link, browser tests when a runner exists.
