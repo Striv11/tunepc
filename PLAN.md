@@ -10,7 +10,7 @@ Seven-day arc. Every milestone has acceptance criteria that can be checked by a 
 | 4 | Prediction visualisation: per-step probability bars, surprise timeline, latent-state heatmap | Canvas render tests on fixed data; surprise chart shows a spike when a learned pattern is broken (Playwright) | [~] partial: bars, timeline, heatmap, spike detection + fake-canvas tests done; Playwright pending |
 | 5 | Product UI: landing section, empty state, light/dark design system, keyboard shortcuts, responsive on phone, error/loading states | Playwright at 390px and 1280px; shortcut tests; no console errors | [~] partial: landing text, empty/loading/error states, light/dark theme, shortcuts (tested), responsive CSS done; Playwright at 390/1280px and console-error check pending |
 | 6 | Presets (scales, folk tunes, text mode), model save/load to localStorage, benchmark with perf budgets | Benchmark: >=20k observations/s in WASM at hidden=24; budget enforced in CI; roundtrip save/load test | [~] partial: core/FFI/JS save-load, presets + snapshot helpers, native bench, WASM budget test written (not run locally: no wasm target); preset picker + save/load buttons wired (untested in a browser); text mode pending |
-| 7 | GitHub Pages deploy, screenshots, README polish, v1 release notes | `pages.yml` deploys; live link in README; Playwright core-flow suite green | [ ] |
+| 7 | GitHub Pages deploy, screenshots, README polish, v1 release notes | `pages.yml` deploys; live link in README; Playwright core-flow suite green | [~] partial: `pages.yml` + `scripts/build_site.sh` (smoke-tested in check.sh) written; not yet run on GitHub; screenshots, release notes, Playwright pending |
 
 ## Stretch
 - Two-layer hierarchy (a slow layer predicting the fast layer's state).

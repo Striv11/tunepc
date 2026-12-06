@@ -42,3 +42,8 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Wired the preset picker and Save/Load buttons into the UI (`index.html`, `app.mjs`): choosing a preset replaces the melody and replays it into a fresh model; Save/Load use `saveSnapshot`/`loadSnapshot` on localStorage, with errors and corrupt data surfaced in the status line. After a load the per-step chart history restarts (it isn't stored).
 - Not verified: only a syntax check of `app.mjs`; no browser or wasm target here, so the wiring is untested end to end. Text mode is still not done.
 - Next: text mode (byte vocab), Pages deploy workflow + README live link, browser tests when a runner exists.
+
+## 2026-12-06 — Day 7
+- Added `scripts/build_site.sh` (packages web/ + the release wasm into `dist/site`, keeping the repo-relative wasm path the app fetches, excluding tests) and `.github/workflows/pages.yml` (check, build wasm, upload, deploy). check.sh smoke-tests the packaging with a dummy wasm so layout regressions are caught without a wasm target.
+- Not verified: the workflow has never run (no GitHub access here); Pages must be enabled with source "GitHub Actions". README live link stays "planned" until a deploy succeeds. The wasm target is still missing locally, so WASM tests didn't run; no browser tests, text mode still not done.
+- Next: confirm the deploy and add the live URL, text mode, Playwright core-flow once a runner exists, screenshots and release notes.

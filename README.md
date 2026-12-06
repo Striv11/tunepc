@@ -4,7 +4,7 @@
 
 ![CI](https://github.com/Striv11/tunepc/actions/workflows/ci.yml/badge.svg)
 
-**Live demo:** planned (GitHub Pages, Day 7)
+**Live demo:** planned: `pages.yml` is written but has not deployed yet (Pages must be enabled with source "GitHub Actions")
 
 ## Problem
 Most sequence models are trained offline with backprop through time and are opaque. It is hard to *see* a learner form expectations, get surprised, and adapt as it listens. This project gives musicians, students and curious developers a small model that learns a tune in real time and shows what it expects next.
@@ -23,6 +23,7 @@ Predictive coding says the brain constantly predicts its input and learns from t
 - `core/src/ffi.rs` — C-ABI exports (`tunepc_new/observe/observe_all/prediction/state/free`); invalid input returns NaN/null instead of unwinding.
 - Persistence: `Model::to_bytes/from_bytes` (versioned `TPC1` format, validated on load) exposed as `tunepc_save_size/save/load`; JS `model.save()` / `Model.load(bytes)`. `web/src/presets.mjs` has preset melodies and localStorage snapshot helpers.
 - Benchmark: `cargo run --release -p tunepc --example bench` (native ~240k obs/s at hidden=24); the WASM test enforces >= 20k obs/s.
+- `scripts/build_site.sh` assembles the static site (web/ + wasm, no tests) into `dist/site`; `.github/workflows/pages.yml` builds and deploys it.
 - `web/tunepc.mjs` — dependency-free JS loader wrapping the exports in a `Model` class.
 - `web/src/notes.mjs` (note/sequence encoding), `web/src/audio.mjs` (Web Audio playback), `web/index.html` + `web/src/app.mjs` (piano keyboard, melody strip, predicted next note). `web/src/shortcuts.mjs` holds the keyboard map (`a w s e d f …` play notes, Space plays, Enter plays the prediction, Backspace undoes, Esc clears, `?` help). Serve the repo root with any static server and open `/web/`.
 

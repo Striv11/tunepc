@@ -18,3 +18,12 @@ if rustup target list --installed 2>/dev/null | grep -q wasm32-unknown-unknown &
 else
   echo "check.sh: wasm target or node missing; skipping WASM tests" >&2
 fi
+# Pages packaging smoke test with a dummy wasm (layout must keep the app's relative wasm path).
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+printf '\0asm' > "$tmp/t.wasm"
+WASM="$tmp/t.wasm" bash scripts/build_site.sh "$tmp/site" >/dev/null
+for f in index.html web/index.html web/tunepc.mjs web/src/app.mjs target/wasm32-unknown-unknown/release/tunepc.wasm; do
+  [ -f "$tmp/site/$f" ] || { echo "check.sh: site is missing $f" >&2; exit 1; }
+done
+[ ! -e "$tmp/site/web/test" ] || { echo "check.sh: tests leaked into site" >&2; exit 1; }
