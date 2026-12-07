@@ -61,6 +61,15 @@
 <canvas id="timeline" width="600" height="120" aria-label="Surprise timeline in nats"></canvas>
 <h2>Latent state</h2>
 <canvas id="heat" width="600" height="120" aria-label="Hidden state heatmap over time"></canvas>
+<h2>Text mode</h2>
+<p class="actions">
+  <label for="textIn">Text to learn</label>
+  <input id="textIn" type="text" value="the cat sat. " size="30">
+  <label for="textReps">Repeats</label>
+  <input id="textReps" type="number" value="40" min="1" max="500" style="width:5em">
+  <button id="textTrain">Train on text</button>
+</p>
+<p id="textOut" aria-live="polite"></p>
 <p id="status" class="loading" role="status">Loading model…</p>
 <script type="module" src="src/app.mjs"></script>
 </body>

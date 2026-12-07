@@ -22,6 +22,7 @@ Predictive coding says the brain constantly predicts its input and learns from t
 - `core/` — Rust crate `tunepc`: `rng` (SplitMix64), `model` (`Model::observe` returns surprise and state error).
 - `core/src/ffi.rs` — C-ABI exports (`tunepc_new/observe/observe_all/prediction/state/free`); invalid input returns NaN/null instead of unwinding.
 - Persistence: `Model::to_bytes/from_bytes` (versioned `TPC1` format, validated on load) exposed as `tunepc_save_size/save/load`; JS `model.save()` / `Model.load(bytes)`. `web/src/presets.mjs` has preset melodies and localStorage snapshot helpers.
+- Text mode: `web/src/text.mjs` maps a-z, space and `. , ' ! ?` to a 32-symbol vocabulary; the UI trains a separate model on repeated text and shows surprise before/after plus a greedy continuation.
 - Benchmark: `cargo run --release -p tunepc --example bench` (native ~240k obs/s at hidden=24); the WASM test enforces >= 20k obs/s.
 - `scripts/build_site.sh` assembles the static site (web/ + wasm, no tests) into `dist/site`; `.github/workflows/pages.yml` builds and deploys it.
 - `web/tunepc.mjs` — dependency-free JS loader wrapping the exports in a `Model` class.
@@ -52,7 +53,7 @@ Planned. Day 1 behaviour is visible through the tests, e.g. `cargo test learns_r
 - [ ] Melody input and audio (UI built; browser test pending)
 - [~] Visualisations (charts built and unit-tested; browser test pending)
 - [~] Product UI (theme, shortcuts, responsive CSS written; not yet browser-tested) and Pages deploy
-- [~] Presets, save/load and benchmark (core + helpers + tests done; preset picker and save/load buttons wired but not browser-tested; text mode pending)
+- [~] Presets, save/load and benchmark (core + helpers + tests done; preset picker, save/load buttons and text mode wired but not browser-tested)
 
 ## License
 MIT. See [LICENSE](LICENSE).

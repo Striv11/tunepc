@@ -296,6 +296,23 @@ mod tests {
     }
 
     #[test]
+    fn learns_repeating_text_with_a_32_symbol_vocab() {
+        // "the cat. " encoded like web/src/text.mjs (a-z = 0..25, space = 26, '.' = 27).
+        let enc = |c: char| match c {
+            'a'..='z' => c as usize - 'a' as usize,
+            ' ' => 26,
+            _ => 27,
+        };
+        let text: Vec<usize> = "the cat. ".chars().map(enc).collect();
+        let mut m = Model::new(Config::new(32));
+        let early = mean_surprise(&mut m, &text, 1);
+        mean_surprise(&mut m, &text, 200);
+        let late = mean_surprise(&mut m, &text, 3);
+        assert!(early > 2.0, "early {early}");
+        assert!(late < 0.5, "late {late}");
+    }
+
+    #[test]
     fn uses_context_not_just_last_symbol() {
         // 0 is followed by 1 first, then by 2: needs state memory.
         let seq = [0, 1, 0, 2];

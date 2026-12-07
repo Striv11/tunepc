@@ -47,3 +47,8 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Added `scripts/build_site.sh` (packages web/ + the release wasm into `dist/site`, keeping the repo-relative wasm path the app fetches, excluding tests) and `.github/workflows/pages.yml` (check, build wasm, upload, deploy). check.sh smoke-tests the packaging with a dummy wasm so layout regressions are caught without a wasm target.
 - Not verified: the workflow has never run (no GitHub access here); Pages must be enabled with source "GitHub Actions". README live link stays "planned" until a deploy succeeds. The wasm target is still missing locally, so WASM tests didn't run; no browser tests, text mode still not done.
 - Next: confirm the deploy and add the live URL, text mode, Playwright core-flow once a runner exists, screenshots and release notes.
+
+## 2026-12-07 — Day 7 (text mode)
+- Added text mode: `web/src/text.mjs` (32-symbol codec, `trainOnText`, greedy `generate`) with 4 node tests, a native Rust test showing the core learns a repeated sentence over a 32-symbol vocab (surprise >2.0 → <0.5 nats), and a Text mode panel in the UI that trains a separate model and shows surprise before/after and a continuation.
+- Not verified: the text panel wiring in `app.mjs` is syntax-checked only; no browser or wasm target here, so WASM tests still didn't run. Text mode does not yet show per-character charts.
+- Next: confirm the Pages deploy and add the live URL, Playwright core-flow once a runner exists, screenshots, release notes.

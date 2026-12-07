@@ -3,6 +3,7 @@ import { playNote, playSequence } from './audio.mjs';
 import { StepLog, drawProbabilityBars, drawSurpriseTimeline, drawStateHeatmap } from './viz.mjs';
 import { keyToAction, isTypingTarget, SHORTCUTS } from './shortcuts.mjs';
 import { PRESETS, presetSymbols, saveSnapshot, loadSnapshot } from './presets.mjs';
+import { TEXT_VOCAB, encodeText, decodeText, trainOnText, generate } from './text.mjs';
 import { loadTunepc } from '../tunepc.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -104,6 +105,19 @@ $('load').onclick = () => {
     setStatus('Saved model restored.');
     render();
   } catch (e) { setStatus(`Could not load: ${e.message}`); }
+};
+
+// Text mode: a separate model over a 32-character vocabulary, trained on repeated text.
+$('textTrain').onclick = () => {
+  if (!model) return setStatus('Model unavailable.');
+  const { symbols, dropped } = encodeText($('textIn').value);
+  if (symbols.length < 2) return setStatus('Enter at least two supported characters (a-z, space, . , \' ! ?).');
+  const reps = Math.max(1, Math.min(500, Number($('textReps').value) || 1));
+  const tm = new model.constructor({ vocab: TEXT_VOCAB });
+  const r = trainOnText(tm, Array.from({ length: reps }, () => symbols).flat(), symbols.length);
+  const next = decodeText(generate(tm, symbols.length * 2));
+  $('textOut').textContent = `Surprise ${r.first.toFixed(2)} → ${r.last.toFixed(2)} nats per char. Continues with: "${next}"`;
+  setStatus(dropped ? `${dropped} unsupported character(s) were ignored.` : '');
 };
 
 function setStatus(text, loading = false) {
