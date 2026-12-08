@@ -52,3 +52,10 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Added text mode: `web/src/text.mjs` (32-symbol codec, `trainOnText`, greedy `generate`) with 4 node tests, a native Rust test showing the core learns a repeated sentence over a 32-symbol vocab (surprise >2.0 → <0.5 nats), and a Text mode panel in the UI that trains a separate model and shows surprise before/after and a continuation.
 - Not verified: the text panel wiring in `app.mjs` is syntax-checked only; no browser or wasm target here, so WASM tests still didn't run. Text mode does not yet show per-character charts.
 - Next: confirm the Pages deploy and add the live URL, Playwright core-flow once a runner exists, screenshots, release notes.
+
+## 2026-12-08 — Day 7 (browser verification)
+- The wasm32 target installs fine now, so check.sh finally ran the WASM parity, save/load and perf tests: all pass, WASM throughput 278k obs/s against the 20k budget.
+- Added `web/browser/smoke.mjs`: drives headless Chromium via the DevTools Protocol using only Node 22's built-in WebSocket (no npm). At 1280px and 390px it checks load, no horizontal overflow, key clicks/undo, text mode surprise falling, save/load, preset picker, and zero console errors. Wired into check.sh (skips with exit 77 if no chromium).
+- It found one real bug straight away: `/favicon.ico` 404 console error. Fixed with an inline SVG favicon.
+- Not done: the surprise-spike-on-broken-pattern browser check (app state isn't exposed to the page; spike logic is covered by viz unit tests), Pages deploy still unconfirmed, no screenshots or release notes.
+- Next: screenshots (can reuse the CDP script via Page.captureScreenshot), release notes, confirm Pages deploy and add live URL.

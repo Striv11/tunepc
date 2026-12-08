@@ -24,6 +24,7 @@ Predictive coding says the brain constantly predicts its input and learns from t
 - Persistence: `Model::to_bytes/from_bytes` (versioned `TPC1` format, validated on load) exposed as `tunepc_save_size/save/load`; JS `model.save()` / `Model.load(bytes)`. `web/src/presets.mjs` has preset melodies and localStorage snapshot helpers.
 - Text mode: `web/src/text.mjs` maps a-z, space and `. , ' ! ?` to a 32-symbol vocabulary; the UI trains a separate model on repeated text and shows surprise before/after plus a greedy continuation.
 - Benchmark: `cargo run --release -p tunepc --example bench` (native ~240k obs/s at hidden=24); the WASM test enforces >= 20k obs/s.
+- `web/browser/smoke.mjs` — dependency-free headless Chromium test (Chrome DevTools Protocol over Node's WebSocket): loads the app at 1280px and 390px, clicks keys, undo, text mode, save/load, presets, and fails on any console error. Runs from `check.sh` when chromium and the wasm target exist.
 - `scripts/build_site.sh` assembles the static site (web/ + wasm, no tests) into `dist/site`; `.github/workflows/pages.yml` builds and deploys it.
 - `web/tunepc.mjs` — dependency-free JS loader wrapping the exports in a `Model` class.
 - `web/src/notes.mjs` (note/sequence encoding), `web/src/audio.mjs` (Web Audio playback), `web/index.html` + `web/src/app.mjs` (piano keyboard, melody strip, predicted next note). `web/src/shortcuts.mjs` holds the keyboard map (`a w s e d f …` play notes, Space plays, Enter plays the prediction, Backspace undoes, Esc clears, `?` help). Serve the repo root with any static server and open `/web/`.
@@ -50,10 +51,10 @@ Planned. Day 1 behaviour is visible through the tests, e.g. `cargo test learns_r
 ## Roadmap
 - [x] Day 1: core model and tests
 - [x] WASM build and loader
-- [ ] Melody input and audio (UI built; browser test pending)
+- [x] Melody input and audio (verified in headless Chromium)
 - [~] Visualisations (charts built and unit-tested; browser test pending)
 - [~] Product UI (theme, shortcuts, responsive CSS written; not yet browser-tested) and Pages deploy
-- [~] Presets, save/load and benchmark (core + helpers + tests done; preset picker, save/load buttons and text mode wired but not browser-tested)
+- [x] Presets, save/load, text mode and benchmark (WASM ~278k obs/s vs 20k budget; flows verified in headless Chromium)
 
 ## License
 MIT. See [LICENSE](LICENSE).

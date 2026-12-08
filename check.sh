@@ -15,6 +15,9 @@ fi
 if rustup target list --installed 2>/dev/null | grep -q wasm32-unknown-unknown && command -v node >/dev/null; then
   cargo build -p tunepc --target wasm32-unknown-unknown --release
   node --test web/test/wasm.test.mjs
+  # Headless-browser core-flow test (exit 77 = no chromium available, which is not a failure).
+  rc=0; node web/browser/smoke.mjs || rc=$?
+  if [ "$rc" = 77 ]; then echo "check.sh: no chromium; skipping browser smoke test" >&2; elif [ "$rc" != 0 ]; then exit "$rc"; fi
 else
   echo "check.sh: wasm target or node missing; skipping WASM tests" >&2
 fi
