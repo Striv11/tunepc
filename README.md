@@ -6,6 +6,10 @@
 
 **Live demo:** planned: `pages.yml` is written but has not deployed yet (Pages must be enabled with source "GitHub Actions")
 
+![tunepc at 1280px: next-note probabilities, surprise falling then spiking on a broken pattern, latent state, text mode](docs/screenshots/app-1280.png)
+
+*Trained on a repeated C-E-G-E pattern, then one note broken: surprise falls to near zero, then spikes. Regenerate with `SCREENSHOT_DIR=docs/screenshots node web/browser/smoke.mjs` (needs a built wasm and Chromium); a 390px phone shot is in `docs/screenshots/`.*
+
 ## Problem
 Most sequence models are trained offline with backprop through time and are opaque. It is hard to *see* a learner form expectations, get surprised, and adapt as it listens. This project gives musicians, students and curious developers a small model that learns a tune in real time and shows what it expects next.
 
@@ -25,6 +29,7 @@ Predictive coding says the brain constantly predicts its input and learns from t
 - Text mode: `web/src/text.mjs` maps a-z, space and `. , ' ! ?` to a 32-symbol vocabulary; the UI trains a separate model on repeated text and shows surprise before/after plus a greedy continuation.
 - Benchmark: `cargo run --release -p tunepc --example bench` (native ~240k obs/s at hidden=24); the WASM test enforces >= 20k obs/s.
 - `web/browser/smoke.mjs` — dependency-free headless Chromium test (Chrome DevTools Protocol over Node's WebSocket): loads the app at 1280px and 390px, clicks keys, undo, text mode, save/load, presets, and fails on any console error. Runs from `check.sh` when chromium and the wasm target exist.
+- Screenshots: setting `SCREENSHOT_DIR` makes the smoke test save full-page PNGs per viewport.
 - `scripts/build_site.sh` assembles the static site (web/ + wasm, no tests) into `dist/site`; `.github/workflows/pages.yml` builds and deploys it.
 - `web/tunepc.mjs` — dependency-free JS loader wrapping the exports in a `Model` class.
 - `web/src/notes.mjs` (note/sequence encoding), `web/src/audio.mjs` (Web Audio playback), `web/index.html` + `web/src/app.mjs` (piano keyboard, melody strip, predicted next note). `web/src/shortcuts.mjs` holds the keyboard map (`a w s e d f …` play notes, Space plays, Enter plays the prediction, Backspace undoes, Esc clears, `?` help). Serve the repo root with any static server and open `/web/`.
@@ -47,6 +52,8 @@ Planned. Day 1 behaviour is visible through the tests, e.g. `cargo test learns_r
 - Own PRNG instead of `rand` to keep WASM small and results reproducible.
 - No wasm-bindgen: a tiny C-ABI keeps the build toolchain minimal.
 - Learning rate and relaxation settings were tuned on small test sequences only.
+
+See [RELEASE_NOTES.md](RELEASE_NOTES.md) for what v1 contains and its known limits.
 
 ## Roadmap
 - [x] Day 1: core model and tests

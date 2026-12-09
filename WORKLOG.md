@@ -59,3 +59,9 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - It found one real bug straight away: `/favicon.ico` 404 console error. Fixed with an inline SVG favicon.
 - Not done: the surprise-spike-on-broken-pattern browser check (app state isn't exposed to the page; spike logic is covered by viz unit tests), Pages deploy still unconfirmed, no screenshots or release notes.
 - Next: screenshots (can reuse the CDP script via Page.captureScreenshot), release notes, confirm Pages deploy and add live URL.
+
+## 2026-12-09 — Day 7 (screenshots, release notes)
+- Added `SCREENSHOT_DIR` support to `web/browser/smoke.mjs`: after the normal flow it trains a repeated 4-note pattern, breaks it once, and saves full-page PNGs at 1280px and 390px to `docs/screenshots/`. First attempt showed an untrained model with flat bars, which is why the script now trains before capturing; the final image shows surprise falling then spiking.
+- Added the screenshot to the README and a draft `RELEASE_NOTES.md` with known limits. Full `check.sh` passes including WASM tests and the browser smoke (wasm target was installable this run).
+- Not done: Pages deploy still unconfirmed (can't verify without GitHub access), so no live link.
+- Next: confirm the deploy and add the live URL; stretch goals (n-gram baseline comparison, two-layer hierarchy).

@@ -95,6 +95,16 @@ try {
     // Preset replaces the melody.
     await ev(`const p = document.getElementById('preset'); p.value = p.options[p.options.length - 1].value; p.dispatchEvent(new Event('change'))`);
     await waitFor(`document.querySelectorAll('#strip .note').length > 3`, 'preset');
+
+    // Optional: SCREENSHOT_DIR=<dir> saves a PNG per viewport (used for docs/screenshots).
+    if (process.env.SCREENSHOT_DIR) {
+      // Train on a repeated 4-note pattern, then break it once, so the charts show learning and a spike.
+      await ev(`document.getElementById('clear').click(); const k = document.querySelectorAll('#keys button');
+        for (let r = 0; r < 14; r++) [0, 4, 7, 4].forEach((i) => k[i].click()); k[11].click();`);
+      const { data } = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
+      fs.mkdirSync(process.env.SCREENSHOT_DIR, { recursive: true });
+      fs.writeFileSync(path.join(process.env.SCREENSHOT_DIR, `app-${w}.png`), Buffer.from(data, 'base64'));
+    }
   }
   assert.deepEqual(problems, [], `console errors: ${problems.join(' | ')}`);
   console.log('browser smoke: ok');
