@@ -14,5 +14,5 @@ Seven-day arc. Every milestone has acceptance criteria that can be checked by a 
 
 ## Stretch
 - Two-layer hierarchy (a slow layer predicting the fast layer's state).
-- Compare against an n-gram baseline on surprise.
+- [x] Compare against an n-gram baseline on surprise (`core/src/baseline.rs`, `examples/compare.rs`; results in README).
 - MIDI input via Web MIDI.

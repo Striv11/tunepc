@@ -65,3 +65,9 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Added the screenshot to the README and a draft `RELEASE_NOTES.md` with known limits. Full `check.sh` passes including WASM tests and the browser smoke (wasm target was installable this run).
 - Not done: Pages deploy still unconfirmed (can't verify without GitHub access), so no live link.
 - Next: confirm the deploy and add the live URL; stretch goals (n-gram baseline comparison, two-layer hierarchy).
+
+## 2026-12-10 — Stretch: n-gram baseline
+- Plan was complete apart from the unconfirmable Pages deploy, so did the stretch item: `core/src/baseline.rs` (online order-k n-gram, add-alpha) with 3 tests, and `core/examples/compare.rs` comparing mean surprise against the PC model on three repeated sequences.
+- Learned: the honest result is mixed. The n-gram is much faster early (reps 5-30), the PC model wins asymptotically (~0.005 vs 0.09-0.18 for order 2-3 on the long-range sequence). Documented in README without spin.
+- WASM tests were skipped by check.sh today (wasm target missing this run); Rust and JS tests pass.
+- Next: confirm Pages deploy and add the live URL; two-layer hierarchy stretch; maybe surface the baseline in the UI.
