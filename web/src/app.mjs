@@ -4,6 +4,7 @@ import { StepLog, drawProbabilityBars, drawSurpriseTimeline, drawStateHeatmap } 
 import { keyToAction, isTypingTarget, SHORTCUTS } from './shortcuts.mjs';
 import { PRESETS, presetSymbols, saveSnapshot, loadSnapshot } from './presets.mjs';
 import { TEXT_VOCAB, encodeText, decodeText, trainOnText, generate } from './text.mjs';
+import { attachMidi } from './midi.mjs';
 import { loadTunepc } from '../tunepc.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -167,3 +168,10 @@ try {
 }
 if (model) setStatus('');
 render();
+
+// Optional MIDI keyboard: the permission prompt only appears when the user asks.
+$('midi').onclick = async () => {
+  const r = await attachMidi({ onNote: press, onOutOfRange: (m) => setStatus(`MIDI note ${m} is outside C4-B5.`) });
+  setStatus(r.ok ? '' : r.reason);
+  $('midi').textContent = r.ok ? `MIDI on (${r.inputs} input${r.inputs === 1 ? '' : 's'})` : 'MIDI';
+};

@@ -32,6 +32,7 @@ Predictive coding says the brain constantly predicts its input and learns from t
 - `web/browser/smoke.mjs` — dependency-free headless Chromium test (Chrome DevTools Protocol over Node's WebSocket): loads the app at 1280px and 390px, clicks keys, undo, text mode, save/load, presets, and fails on any console error. Runs from `check.sh` when chromium and the wasm target exist.
 - Screenshots: setting `SCREENSHOT_DIR` makes the smoke test save full-page PNGs per viewport.
 - `scripts/build_site.sh` assembles the static site (web/ + wasm, no tests) into `dist/site`; `.github/workflows/pages.yml` builds and deploys it.
+- MIDI input: `web/src/midi.mjs` parses note-on messages (C4-B5 maps to the 24 keys) and the header MIDI button asks for Web MIDI access on click; notes outside the range show a status message.
 - `web/tunepc.mjs` — dependency-free JS loader wrapping the exports in a `Model` class.
 - `web/src/notes.mjs` (note/sequence encoding), `web/src/audio.mjs` (Web Audio playback), `web/index.html` + `web/src/app.mjs` (piano keyboard, melody strip, predicted next note). `web/src/shortcuts.mjs` holds the keyboard map (`a w s e d f …` play notes, Space plays, Enter plays the prediction, Backspace undoes, Esc clears, `?` help). Serve the repo root with any static server and open `/web/`.
 

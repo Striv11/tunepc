@@ -71,3 +71,8 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Learned: the honest result is mixed. The n-gram is much faster early (reps 5-30), the PC model wins asymptotically (~0.005 vs 0.09-0.18 for order 2-3 on the long-range sequence). Documented in README without spin.
 - WASM tests were skipped by check.sh today (wasm target missing this run); Rust and JS tests pass.
 - Next: confirm Pages deploy and add the live URL; two-layer hierarchy stretch; maybe surface the baseline in the UI.
+
+## 2026-12-11 — Stretch: MIDI input
+- Added `web/src/midi.mjs` (pure note-on parser plus `attachMidi` with injectable `navigator`, hot-plug rebinding, no throw on unsupported/denied) with 5 tests, and a MIDI button in the UI that feeds notes through the same `press` path as the on-screen keys. Out-of-range pitches give a status message instead of being dropped silently.
+- Not verified: no MIDI device, and the wasm target was missing again so the browser smoke test did not run; the button wiring is covered only by unit tests of the module. JS/Rust tests pass (33 JS).
+- Next: confirm the Pages deploy and add the live URL; two-layer hierarchy stretch.
