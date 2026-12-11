@@ -76,3 +76,9 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - Added `web/src/midi.mjs` (pure note-on parser plus `attachMidi` with injectable `navigator`, hot-plug rebinding, no throw on unsupported/denied) with 5 tests, and a MIDI button in the UI that feeds notes through the same `press` path as the on-screen keys. Out-of-range pitches give a status message instead of being dropped silently.
 - Not verified: no MIDI device, and the wasm target was missing again so the browser smoke test did not run; the button wiring is covered only by unit tests of the module. JS/Rust tests pass (33 JS).
 - Next: confirm the Pages deploy and add the live URL; two-layer hierarchy stretch.
+
+## 2026-12-12 — Stretch: two-layer hierarchy
+- Added an optional slow layer to the core (`Config::slow`, `slow_decay`, `slow_rate`): a leaky slow state inferred from the fast layer's prediction error that feeds a top-down term into the fast prior. New `TPC2` save format when enabled; `TPC1` models unchanged and still load. 3 new tests (learning/bounded state, determinism/reset, roundtrip + truncation + format selection).
+- `examples/hier.rs` compares slow=0 vs 8 over 5 seeds. Honest result: only a small gain on long phrase blocks (late surprise ~0.18 → ~0.165) and nothing on short alternations; larger slow_rate/decay slows early learning. Not a convincing win yet.
+- The wasm target installed this run, so WASM tests and the browser smoke ran and passed. One earlier run showed a stray error from smoke.mjs that I couldn't reproduce in three reruns, so possibly a flake; worth watching.
+- Next: confirm the Pages deploy and add the live URL; expose `slow` through the FFI/UI if a task shows a clearer benefit.

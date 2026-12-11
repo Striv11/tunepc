@@ -11,6 +11,12 @@ pub struct Config {
     pub prior_weight: f32,
     pub learn_rate: f32,
     pub seed: u64,
+    /// Size of the optional slow layer (0 = disabled, the single-layer model).
+    pub slow: usize,
+    /// Per-step retention of the slow state (closer to 1 = slower timescale).
+    pub slow_decay: f32,
+    /// How strongly the fast layer's prediction error drives the slow state.
+    pub slow_rate: f32,
 }
 
 impl Config {
@@ -23,6 +29,9 @@ impl Config {
             prior_weight: 1.0,
             learn_rate: 0.1,
             seed: 1,
+            slow: 0,
+            slow_decay: 0.9,
+            slow_rate: 0.5,
         }
     }
 }
@@ -37,6 +46,8 @@ pub struct Step {
 }
 
 const MAGIC: &[u8; 4] = b"TPC1";
+/// Format with a slow layer: TPC1 header, then slow/decay/rate, then the floats incl. B and s.
+const MAGIC2: &[u8; 4] = b"TPC2";
 
 pub struct Model {
     cfg: Config,
@@ -45,6 +56,10 @@ pub struct Model {
     /// Transition weights, hidden x hidden.
     a: Vec<f32>,
     r: Vec<f32>,
+    /// Top-down weights from the slow state to the fast prior, hidden x slow.
+    b: Vec<f32>,
+    /// Slow latent state (empty when the slow layer is disabled).
+    s: Vec<f32>,
     /// Predicted distribution for the next symbol.
     pred: Vec<f32>,
 }
@@ -70,11 +85,15 @@ impl Model {
         let a = (0..h * h)
             .map(|_| rng.symmetric(1.5 / (h as f32).sqrt()))
             .collect();
+        let hs = cfg.slow;
+        let b = (0..h * hs).map(|_| rng.symmetric(0.5)).collect();
         let mut m = Model {
             cfg,
             w,
             a,
             r: vec![0.0; h],
+            b,
+            s: vec![0.0; hs],
             pred: vec![1.0 / v as f32; v],
         };
         m.refresh_prediction();
@@ -95,21 +114,29 @@ impl Model {
         &self.r
     }
 
+    /// Slow latent state (empty without a slow layer).
+    pub fn slow_state(&self) -> &[f32] {
+        &self.s
+    }
+
     pub fn reset_state(&mut self) {
         self.r.iter_mut().for_each(|x| *x = 0.0);
+        self.s.iter_mut().for_each(|x| *x = 0.0);
         self.refresh_prediction();
     }
 
-    fn prior(&self, r_prev: &[f32]) -> Vec<f32> {
-        let h = self.cfg.hidden;
+    fn prior(&self, r_prev: &[f32], s_prev: &[f32]) -> Vec<f32> {
+        let (h, hs) = (self.cfg.hidden, self.cfg.slow);
         (0..h)
             .map(|i| {
                 let row = &self.a[i * h..(i + 1) * h];
-                row.iter()
-                    .zip(r_prev)
-                    .map(|(a, r)| a * r)
-                    .sum::<f32>()
-                    .tanh()
+                let fast: f32 = row.iter().zip(r_prev).map(|(a, r)| a * r).sum();
+                let top: f32 = self.b[i * hs..(i + 1) * hs]
+                    .iter()
+                    .zip(s_prev)
+                    .map(|(b, s)| b * s)
+                    .sum();
+                (fast + top).tanh()
             })
             .collect()
     }
@@ -130,7 +157,7 @@ impl Model {
 
     /// Predict the next symbol from the state *after* applying the temporal prior.
     fn refresh_prediction(&mut self) {
-        let r_hat = self.prior(&self.r);
+        let r_hat = self.prior(&self.r, &self.s);
         let mut p = vec![0.0; self.cfg.vocab];
         self.output(&r_hat, &mut p);
         self.pred = p;
@@ -139,8 +166,10 @@ impl Model {
     /// Serialise config, weights and latent state (little-endian, versioned).
     pub fn to_bytes(&self) -> Vec<u8> {
         let c = &self.cfg;
-        let mut out = Vec::with_capacity(44 + 4 * (self.w.len() + self.a.len() + self.r.len()));
-        out.extend_from_slice(MAGIC);
+        let mut out = Vec::with_capacity(
+            56 + 4 * (self.w.len() + self.a.len() + self.r.len() + self.b.len() + self.s.len()),
+        );
+        out.extend_from_slice(if c.slow > 0 { MAGIC2 } else { MAGIC });
         out.extend_from_slice(&(c.vocab as u32).to_le_bytes());
         out.extend_from_slice(&(c.hidden as u32).to_le_bytes());
         out.extend_from_slice(&(c.infer_steps as u32).to_le_bytes());
@@ -148,7 +177,13 @@ impl Model {
         out.extend_from_slice(&c.prior_weight.to_le_bytes());
         out.extend_from_slice(&c.learn_rate.to_le_bytes());
         out.extend_from_slice(&c.seed.to_le_bytes());
-        for x in self.w.iter().chain(&self.a).chain(&self.r) {
+        if c.slow > 0 {
+            out.extend_from_slice(&(c.slow as u32).to_le_bytes());
+            out.extend_from_slice(&c.slow_decay.to_le_bytes());
+            out.extend_from_slice(&c.slow_rate.to_le_bytes());
+        }
+        let floats = self.w.iter().chain(&self.a).chain(&self.r);
+        for x in floats.chain(&self.b).chain(&self.s) {
             out.extend_from_slice(&x.to_le_bytes());
         }
         out
@@ -157,7 +192,11 @@ impl Model {
     /// Restore a model saved with [`Model::to_bytes`]. Returns `None` for
     /// malformed, truncated, oversized or non-finite data.
     pub fn from_bytes(b: &[u8]) -> Option<Model> {
-        if b.len() < 40 || &b[..4] != MAGIC {
+        if b.len() < 40 || (&b[..4] != MAGIC && &b[..4] != MAGIC2) {
+            return None;
+        }
+        let two = &b[..4] == MAGIC2;
+        if two && b.len() < 48 {
             return None;
         }
         let u32_at = |o: usize| u32::from_le_bytes(b[o..o + 4].try_into().unwrap());
@@ -174,23 +213,40 @@ impl Model {
             prior_weight: f32_at(20),
             learn_rate: f32_at(24),
             seed: u64::from_le_bytes(b[28..36].try_into().unwrap()),
+            slow: if two { u32_at(36) as usize } else { 0 },
+            slow_decay: if two { f32_at(40) } else { 0.9 },
+            slow_rate: if two { f32_at(44) } else { 0.5 },
         };
-        let (nw, na) = (vocab * hidden, hidden * hidden);
-        if cfg.infer_steps > 1000 || b.len() != 36 + 4 * (nw + na + hidden) {
+        if two && !(1..=4096).contains(&cfg.slow) {
             return None;
         }
-        let floats: Vec<f32> = (0..nw + na + hidden).map(|i| f32_at(36 + 4 * i)).collect();
+        let hs = cfg.slow;
+        let (nw, na) = (vocab * hidden, hidden * hidden);
+        let (nb, start) = (hidden * hs, if two { 48 } else { 36 });
+        let total = nw + na + hidden + nb + hs;
+        if cfg.infer_steps > 1000 || b.len() != start + 4 * total {
+            return None;
+        }
+        let floats: Vec<f32> = (0..total).map(|i| f32_at(start + 4 * i)).collect();
         if floats.iter().any(|x| !x.is_finite())
-            || ![cfg.infer_rate, cfg.prior_weight, cfg.learn_rate]
-                .iter()
-                .all(|x| x.is_finite())
+            || ![
+                cfg.infer_rate,
+                cfg.prior_weight,
+                cfg.learn_rate,
+                cfg.slow_decay,
+                cfg.slow_rate,
+            ]
+            .iter()
+            .all(|x| x.is_finite())
         {
             return None;
         }
         let mut m = Model {
             w: floats[..nw].to_vec(),
             a: floats[nw..nw + na].to_vec(),
-            r: floats[nw + na..].to_vec(),
+            r: floats[nw + na..nw + na + hidden].to_vec(),
+            b: floats[nw + na + hidden..nw + na + hidden + nb].to_vec(),
+            s: floats[nw + na + hidden + nb..].to_vec(),
             pred: vec![0.0; vocab],
             cfg,
         };
@@ -201,11 +257,12 @@ impl Model {
     /// Observe a symbol: score it, relax the state, learn, and predict the next one.
     pub fn observe(&mut self, symbol: usize) -> Step {
         assert!(symbol < self.cfg.vocab, "symbol out of range");
-        let (v, h) = (self.cfg.vocab, self.cfg.hidden);
+        let (v, h, hs) = (self.cfg.vocab, self.cfg.hidden, self.cfg.slow);
         let surprise = -(self.pred[symbol].max(1e-9)).ln();
 
         let r_prev = self.r.clone();
-        let r_hat = self.prior(&r_prev);
+        let s_prev = self.s.clone();
+        let r_hat = self.prior(&r_prev, &s_prev);
         let mut r = r_hat.clone();
         let mut probs = vec![0.0; v];
 
@@ -232,6 +289,7 @@ impl Model {
                 self.w[k * h + j] += lr * e * r[j];
             }
         }
+        self.s.iter_mut().for_each(|x| *x *= self.cfg.slow_decay);
         let mut state_error = 0.0;
         for i in 0..h {
             let eps = r[i] - r_hat[i];
@@ -240,6 +298,14 @@ impl Model {
             for j in 0..h {
                 self.a[i * h + j] += lr * d * r_prev[j];
             }
+            for j in 0..hs {
+                self.b[i * hs + j] += lr * d * s_prev[j];
+                // The slow state is inferred to explain the fast layer's error.
+                self.s[j] += self.cfg.slow_rate * self.b[i * hs + j] * d;
+            }
+        }
+        for x in self.s.iter_mut() {
+            *x = x.tanh();
         }
 
         self.r = r;
@@ -378,5 +444,61 @@ mod tests {
     #[should_panic]
     fn rejects_out_of_range_symbol() {
         Model::new(Config::new(3)).observe(3);
+    }
+
+    fn slow_cfg() -> Config {
+        let mut c = Config::new(5);
+        c.slow = 6;
+        c
+    }
+
+    #[test]
+    fn slow_layer_learns_and_stays_bounded() {
+        let seq = [0, 1, 2, 3, 0, 1, 2, 4];
+        let mut m = Model::new(slow_cfg());
+        let early = mean_surprise(&mut m, &seq, 2);
+        mean_surprise(&mut m, &seq, 200);
+        let late = mean_surprise(&mut m, &seq, 5);
+        assert!(late < 0.5 * early, "early {early} late {late}");
+        assert_eq!(m.slow_state().len(), 6);
+        assert!(m.slow_state().iter().any(|&x| x != 0.0));
+        assert!(m.slow_state().iter().all(|x| x.abs() <= 1.0));
+        let p = m.prediction();
+        assert!((p.iter().sum::<f32>() - 1.0).abs() < 1e-4);
+    }
+
+    #[test]
+    fn slow_layer_is_deterministic_and_reset_clears_it() {
+        let run = || {
+            let mut m = Model::new(slow_cfg());
+            (0..50)
+                .map(|i| m.observe(i % 5).surprise)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(run(), run());
+        let mut m = Model::new(slow_cfg());
+        for i in 0..20 {
+            m.observe(i % 5);
+        }
+        m.reset_state();
+        assert!(m.slow_state().iter().all(|&x| x == 0.0));
+    }
+
+    #[test]
+    fn slow_layer_roundtrips_and_single_layer_keeps_tpc1() {
+        let mut m = Model::new(slow_cfg());
+        for i in 0..40 {
+            m.observe((i * 3) % 5);
+        }
+        let bytes = m.to_bytes();
+        assert_eq!(&bytes[..4], b"TPC2");
+        let mut m2 = Model::from_bytes(&bytes).expect("load");
+        assert_eq!(m.slow_state(), m2.slow_state());
+        assert_eq!(m.observe(2).surprise, m2.observe(2).surprise);
+        assert!(Model::from_bytes(&bytes[..bytes.len() - 4]).is_none());
+
+        let plain = Model::new(Config::new(5)).to_bytes();
+        assert_eq!(&plain[..4], b"TPC1");
+        assert!(Model::from_bytes(&plain).is_some());
     }
 }
