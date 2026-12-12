@@ -7,15 +7,35 @@
 
 use crate::model::{Config, Model};
 
-/// Create a model. Returns null on invalid parameters.
+/// Create a single-layer model. Returns null on invalid parameters.
 #[no_mangle]
 pub extern "C" fn tunepc_new(vocab: u32, hidden: u32, seed: u32, learn_rate: f32) -> *mut Model {
+    tunepc_new_layered(vocab, hidden, seed, learn_rate, 0, 0.9, 0.5)
+}
+
+/// Create a model with an optional slow layer (`slow` = 0 disables it).
+/// `slow_decay` must be in [0, 1) and `slow_rate` finite and >= 0.
+/// Returns null on invalid parameters.
+#[no_mangle]
+pub extern "C" fn tunepc_new_layered(
+    vocab: u32,
+    hidden: u32,
+    seed: u32,
+    learn_rate: f32,
+    slow: u32,
+    slow_decay: f32,
+    slow_rate: f32,
+) -> *mut Model {
     if vocab < 2
         || hidden < 1
         || vocab > 4096
         || hidden > 4096
+        || slow > 4096
         || !learn_rate.is_finite()
         || learn_rate <= 0.0
+        || !(0.0..1.0).contains(&slow_decay)
+        || !slow_rate.is_finite()
+        || slow_rate < 0.0
     {
         return std::ptr::null_mut();
     }
@@ -23,6 +43,9 @@ pub extern "C" fn tunepc_new(vocab: u32, hidden: u32, seed: u32, learn_rate: f32
     cfg.hidden = hidden as usize;
     cfg.seed = seed as u64;
     cfg.learn_rate = learn_rate;
+    cfg.slow = slow as usize;
+    cfg.slow_decay = slow_decay;
+    cfg.slow_rate = slow_rate;
     Box::into_raw(Box::new(Model::new(cfg)))
 }
 
@@ -202,6 +225,28 @@ mod tests {
             tunepc_free(m);
             tunepc_free(std::ptr::null_mut());
         }
+    }
+
+    #[test]
+    fn layered_handle_matches_model_and_validates() {
+        let mut cfg = Config::new(6);
+        cfg.seed = 3;
+        cfg.slow = 8;
+        cfg.slow_decay = 0.8;
+        cfg.slow_rate = 0.3;
+        let mut reference = Model::new(cfg);
+        let m = tunepc_new_layered(6, 24, 3, 0.1, 8, 0.8, 0.3);
+        assert!(!m.is_null());
+        unsafe {
+            for s in [0u32, 3, 2, 5, 0, 3, 2, 5] {
+                assert_eq!(tunepc_observe(m, s), reference.observe(s as usize).surprise);
+            }
+            tunepc_free(m);
+        }
+        assert!(tunepc_new_layered(6, 24, 3, 0.1, 8, 1.0, 0.3).is_null());
+        assert!(tunepc_new_layered(6, 24, 3, 0.1, 8, f32::NAN, 0.3).is_null());
+        assert!(tunepc_new_layered(6, 24, 3, 0.1, 8, 0.8, -1.0).is_null());
+        assert!(tunepc_new_layered(6, 24, 3, 0.1, 9999, 0.8, 0.3).is_null());
     }
 
     #[test]

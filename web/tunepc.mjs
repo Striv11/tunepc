@@ -5,8 +5,8 @@ export async function loadTunepc(source) {
   const x = instance.exports;
 
   class Model {
-    constructor({ vocab, hidden = 24, seed = 1, learnRate = 0.1 }) {
-      this.h = x.tunepc_new(vocab, hidden, seed, learnRate);
+    constructor({ vocab, hidden = 24, seed = 1, learnRate = 0.1, slow = 0, slowDecay = 0.9, slowRate = 0.5 }) {
+      this.h = x.tunepc_new_layered(vocab, hidden, seed, learnRate, slow, slowDecay, slowRate);
       if (!this.h) throw new Error('tunepc: invalid model parameters');
       this.vocab = vocab;
       this.hidden = hidden;

@@ -69,3 +69,18 @@ test('perf budget: >= 20k observations/s at hidden=24', async () => {
   assert.ok(rate >= 20000, `only ${Math.round(rate)} obs/s`);
   m.free();
 });
+
+test('slow layer: option is validated, save/load roundtrips, differs from single layer', async () => {
+  const { Model } = await loadTunepc(wasm);
+  assert.throws(() => new Model({ ...opts, slow: 8, slowDecay: 1 }), /invalid/);
+  const flat = new Model(opts);
+  const a = new Model({ ...opts, slow: 8 });
+  const f = SEQ.map((s) => flat.observe(s));
+  const g = SEQ.map((s) => a.observe(s));
+  assert.notDeepEqual(f, g);
+  const b = Model.load(a.save());
+  for (const s of [3, 1, 4]) assert.equal(a.observe(s), b.observe(s));
+  flat.free();
+  a.free();
+  b.free();
+});

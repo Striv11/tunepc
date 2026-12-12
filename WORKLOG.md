@@ -82,3 +82,8 @@ Newest entries at the bottom. Each entry records what actually changed, what was
 - `examples/hier.rs` compares slow=0 vs 8 over 5 seeds. Honest result: only a small gain on long phrase blocks (late surprise ~0.18 → ~0.165) and nothing on short alternations; larger slow_rate/decay slows early learning. Not a convincing win yet.
 - The wasm target installed this run, so WASM tests and the browser smoke ran and passed. One earlier run showed a stray error from smoke.mjs that I couldn't reproduce in three reruns, so possibly a flake; worth watching.
 - Next: confirm the Pages deploy and add the live URL; expose `slow` through the FFI/UI if a task shows a clearer benefit.
+
+## 2026-12-13 — Slow layer in the FFI and JS loader
+- Added `tunepc_new_layered` (validated: decay in [0,1), rate >= 0, slow <= 4096); `tunepc_new` now delegates to it with slow=0, so existing behaviour is unchanged. JS `Model` accepts `slow`, `slowDecay`, `slowRate`. Tests: native handle-vs-model equality and parameter validation; WASM test for invalid params, differing output from single-layer and TPC2 save/load continuing identically.
+- Full `check.sh` ran with the wasm target (installed this run): all pass. Did not wire it into the UI since the measured benefit is small.
+- Next: confirm the Pages deploy and add the live URL.
