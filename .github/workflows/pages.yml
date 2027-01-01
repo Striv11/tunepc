@@ -23,7 +23,7 @@ jobs:
       - run: bash check.sh
       - run: cargo build -p tunepc --target wasm32-unknown-unknown --release
       - run: bash scripts/build_site.sh dist/site
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist/site
